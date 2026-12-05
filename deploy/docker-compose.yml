@@ -1,0 +1,26 @@
+# OwnerHQ behind Caddy, which gets the HTTPS certificate for you.
+#   1. Point a DNS record (e.g. hq.example.com) at this server.
+#   2. Put HQ_DOMAIN=hq.example.com and OWNERHQ_SECRET=... in deploy/.env
+#   3. docker compose up -d && docker compose logs ownerhq   (the setup token is in the log)
+services:
+  ownerhq:
+    build: ..
+    restart: unless-stopped
+    environment:
+      OWNERHQ_SECRET: ${OWNERHQ_SECRET:?set OWNERHQ_SECRET in deploy/.env}
+      OWNERHQ_TRUST_PROXY: forwarded
+    volumes:
+      - ownerhq-data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      HQ_DOMAIN: ${HQ_DOMAIN:?set HQ_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [ownerhq]
+volumes:
+  ownerhq-data:
+  caddy-data:
