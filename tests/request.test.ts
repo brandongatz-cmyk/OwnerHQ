@@ -47,3 +47,30 @@ test("the snippet parses, stays small, and sets no cookies or storage", () => {
   assert.doesNotMatch(SNIPPET, /document\.cookie|localStorage|sessionStorage|indexedDB/);
   assert.match(SNIPPET, /globalPrivacyControl/);
 });
+
+test("events queued before the snippet loads are sent once it does", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const sent: { k: string; n?: string; p?: unknown }[] = [];
+  const queued = function () {} as unknown as { q: unknown[] };
+  queued.q = [["early_one", { a: 1 }], ["early_two"]];
+  const script = { getAttribute: (n: string) => (n === "data-site" ? "abc" : null), hasAttribute: () => true, src: "https://hq.example.com/t.js" };
+  const win: Record<string, unknown> = {
+    ownerhq: queued,
+    addEventListener() {},
+    Blob: class { parts: string[]; constructor(parts: string[]) { this.parts = parts; } },
+  };
+  const ctx = {
+    window: win,
+    document: { currentScript: script, referrer: "", visibilityState: "visible", addEventListener() {} },
+    location: { href: "https://example.com/", pathname: "/", hostname: "example.com", host: "example.com" },
+    history: { pushState() {}, replaceState() {} },
+    navigator: { sendBeacon: (_u: string, b: { parts: string[] }) => (sent.push(JSON.parse(b.parts[0])), true) },
+    addEventListener() {},
+    URL,
+    Blob: win.Blob,
+    JSON,
+  };
+  runInNewContext(SNIPPET, ctx);
+  assert.deepEqual(sent.map((e) => [e.k, e.n ?? null]), [["pageview", null], ["event", "early_one"], ["event", "early_two"]]);
+  assert.deepEqual(sent[1].p, { a: 1 });
+});

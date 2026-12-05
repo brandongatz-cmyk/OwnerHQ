@@ -9,6 +9,10 @@
  * It sends nothing when the visitor's browser asks not to be tracked (Global
  * Privacy Control or Do Not Track) — a site can opt out of that with
  * data-ignore-dnt — or when the page is on localhost unless data-allow-localhost.
+ *
+ * Events sent before the script loads are kept if the page defines the queue
+ * first: window.ownerhq = window.ownerhq || function () {
+ *   (window.ownerhq.q = window.ownerhq.q || []).push(arguments) };
  */
 export const SNIPPET = `(function(){
 "use strict";
@@ -30,5 +34,7 @@ document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e
 var n=a.getAttribute("data-ohq-event");if(n)send("event",{n:n});
 try{var u=new URL(a.href,location.href);if(/^https?:$/.test(u.protocol)&&u.host!==location.host)send("outbound",{t:u.href})}catch(e){}},true);
 var errs=0;addEventListener("error",function(e){if(errs++>=5)return;send("error",{n:String(e&&e.message||"error").slice(0,80)})});
+var early=window.ownerhq&&window.ownerhq.q||[];
 window.ownerhq=function(name,props){if(name)send("event",{n:String(name).slice(0,80),p:props&&typeof props==="object"?props:undefined})};
+for(var j=0;j<early.length;j++)window.ownerhq.apply(null,early[j]);
 })();`;

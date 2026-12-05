@@ -102,6 +102,13 @@ ownerhq("signup_started", { plan: "pro" });
 <a href="/pricing" data-ohq-event="pricing_click">Pricing</a>
 ```
 
+To send events before the script has loaded (it's `defer`), define the queue
+first and they'll be sent once it arrives:
+
+```html
+<script>window.ownerhq = window.ownerhq || function () { (window.ownerhq.q = window.ownerhq.q || []).push(arguments) };</script>
+```
+
 **2. Server events (optional).** Things only your server knows — a sign-up, an
 order — go to `/api/events` with the site's secret key, which is shown once
 when you add the site:
